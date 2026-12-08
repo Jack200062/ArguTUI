@@ -1,19 +1,15 @@
+// Command argutui is a k9s style terminal UI for Argo CD.
 package main
 
 import (
-	"context"
+	"flag"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/auth"
-	"github.com/Jack200062/ArguTUI/internal/transport/argocd"
+	"github.com/Jack200062/ArguTUI/internal/logx"
 	"github.com/Jack200062/ArguTUI/internal/ui"
-	"github.com/Jack200062/ArguTUI/internal/ui/common"
-	"github.com/Jack200062/ArguTUI/internal/ui/screens/applicationlist"
-	screens "github.com/Jack200062/ArguTUI/internal/ui/screens/instanceSelection"
-	"github.com/Jack200062/ArguTUI/pkg/logging"
-	"github.com/rivo/tview"
 )
 
 var (
@@ -22,81 +18,39 @@ var (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "--version" {
+	var (
+		cfgPath  = flag.String("config", "", "config file (default ~/.config/argutui/config.yml, $CONFIG_PATH)")
+		ctxName  = flag.String("context", "", "Argo CD instance (context) to open")
+		readOnly = flag.Bool("readonly", false, "disable all mutating actions")
+		command  = flag.String("command", "", `initial command, e.g. "apps health:degraded" or "projects"`)
+		debug    = flag.Bool("debug", false, "verbose logging to the log file")
+		version  = flag.Bool("version", false, "print version and exit")
+		timeout  = flag.Duration("request-timeout", 60*time.Second, "API request timeout")
+	)
+	flag.StringVar(ctxName, "c", "", "shorthand for --context")
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "ArguTUI %s - terminal UI for Argo CD\n\nUsage: argutui [flags]\n\nFlags:\n", Version)
+		flag.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "\nEnvironment: CONFIG_PATH, ARGOCD_SERVER, ARGOCD_AUTH_TOKEN, ARGOCD_INSECURE\n")
+	}
+	if len(os.Args) > 1 && os.Args[1] == "version" {
+		os.Args[1] = "--version"
+	}
+	flag.Parse()
+	if *version {
 		fmt.Printf("ArguTUI version %s (built at %s)\n", Version, BuildDate)
 		return
 	}
-	logger := logging.NewLogger()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	configPath := os.Getenv("CONFIG_PATH")
-	if configPath == "" {
-		configPath = "config/config.yml"
-	}
-
-	cfg, err := config.Init(configPath, logger)
+	logFile := logx.Setup(*debug)
+	cfg, err := config.Load(*cfgPath)
 	if err != nil {
-		logger.Fatal("Failed to init config: %v", err)
+		fmt.Fprintln(os.Stderr, "argutui:", err)
+		os.Exit(1)
 	}
-
-	tviewApp := tview.NewApplication()
-	router := ui.NewRouter(tviewApp)
-
-	switchToInstance := func(inst *config.Instance) {
-		instanceInfo := common.NewInstanceInfo(inst.Url, inst.Name)
-		noAuthClient := argocd.NewArgoCdClient(inst, logger, ctx)
-
-		authHandler := auth.NewAuth(instanceInfo.Name, inst, noAuthClient, logger, ctx)
-		authHandler.WithApp(tviewApp)
-		authHandler.WithRouter(router)
-		// using default browser opener
-
-		// get token, fetch apps and render the list
-		go func() {
-			token, err := authHandler.GetToken()
-			if err != nil {
-				logger.Errorf("Error getting auth token: %v", err)
-				// this cannot continue. close the app
-				tviewApp.Stop()
-				return
-			}
-			inst.Token = token
-
-			tviewApp.QueueUpdateDraw(func() {
-				argocdClient := argocd.NewArgoCdClient(inst, logger, ctx)
-				apps, err := argocdClient.GetApps()
-				if err != nil {
-					logger.Errorf("Error getting all applications: %v", err)
-					return
-				}
-
-				appList := applicationlist.New(tviewApp, argocdClient, router, instanceInfo, apps)
-				router.AddScreen(appList)
-				router.SwitchTo(appList.Name())
-			})
-		}()
+	app := ui.New(ui.Options{Config: cfg, Version: Version, Instance: *ctxName, Command: *command,
+		ReadOnly: *readOnly, HTTPTimeout: *timeout})
+	if err := app.Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "argutui: %v (log: %s)\n", err, logFile)
+		os.Exit(1)
 	}
-
-	if len(cfg.Instances) > 1 {
-		instanceSelection := screens.NewInstanceSelectionScreen(tviewApp, cfg, router, switchToInstance)
-		router.AddScreen(instanceSelection)
-		router.SwitchTo(instanceSelection.Name())
-	} else if len(cfg.Instances) == 1 {
-		inst := cfg.Instances[0]
-		// Create and show a placeholder that will be replaced by login screen
-		placeholder := tview.NewBox().SetBackgroundColor(0x000000)
-		tviewApp.SetRoot(placeholder, true)
-		switchToInstance(inst)
-	} else {
-		logger.Fatal("No instances found in config")
-	}
-
-	common.SetupExitHandler(tviewApp, router)
-	if err := tviewApp.Run(); err != nil {
-		logger.Fatal("Error running ArguTUI: %v", err)
-	}
-	logger.Info("Closing application")
-	tviewApp.Stop()
-	cancel()
 }

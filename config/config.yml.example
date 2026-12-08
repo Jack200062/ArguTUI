@@ -1,10 +1,41 @@
-instances:
-  - name: lab
-    url: "localhost:8080"
-    token: "no-token-needed"
-    insecureskipverify: true
-  - name: production
-    url: "localhost:8081"
-    token: "another-token..."
-    insecureskipverify: true
+# ArguTUI configuration. Default location: ~/.config/argutui/config.yml
+# (override with --config or CONFIG_PATH). Contexts from the argocd CLI
+# (~/.config/argocd/config) and ARGOCD_SERVER/ARGOCD_AUTH_TOKEN are added
+# automatically.
 
+# Instance opened on startup (otherwise the context picker is shown when
+# more than one instance is configured).
+defaultInstance: lab
+
+instances:
+  # Static API token (argocd account generate-token). "$VAR" reads the token
+  # from an environment variable.
+  - name: lab
+    url: https://localhost:8080
+    loginType: token
+    token: $ARGOCD_AUTH_TOKEN
+    insecureSkipVerify: true
+
+  # Username/password login. The session token is cached in the OS keyring.
+  - name: staging
+    url: https://argocd.staging.example.com
+    loginType: credentials
+    username: admin
+
+  # SSO (Dex or external OIDC provider) via browser + PKCE.
+  - name: production
+    url: https://argocd.example.com
+    loginType: sso
+    # Disables sync/delete/rollback and other mutating actions.
+    readOnly: true
+    # Extra HTTP headers (e.g. for an authenticating proxy).
+    headers:
+      X-Custom-Header: value
+
+ui:
+  refreshRate: 30s       # polling interval when the watch stream is unavailable
+  logTail: 500           # initial number of log lines
+  expandThreshold: 1500  # resource trees smaller than this are expanded by default
+  defaultFilter: ""      # e.g. "!health:healthy"
+  noLogo: false
+  headless: false
