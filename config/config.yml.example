@@ -38,4 +38,5 @@ ui:
   expandThreshold: 1500  # resource trees smaller than this are expanded by default
   defaultFilter: ""      # e.g. "!health:healthy"
   noLogo: false
+  mouse: false           # click to select, wheel to scroll
   headless: false

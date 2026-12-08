@@ -54,6 +54,26 @@ func (n *ResNode) FieldValues(f string) []string {
 	return nil
 }
 
+// HasProblems reports pod level issues hidden behind a healthy status, such
+// as restarts or waiting containers.
+func (n *ResNode) HasProblems() bool {
+	for _, i := range n.Info {
+		switch i.Name {
+		case "Restart Count":
+			if i.Value != "0" && i.Value != "" {
+				return true
+			}
+		case "Status Reason":
+			switch i.Value {
+			case "Running", "Completed", "Succeeded", "":
+			default:
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // InfoString renders the node info items compactly (e.g. pod status).
 func (n *ResNode) InfoString() string {
 	if len(n.Info) == 0 {
@@ -220,7 +240,7 @@ func nodeLess(a, b *ResNode) bool {
 	if a.Ref.Namespace != b.Ref.Namespace {
 		return a.Ref.Namespace < b.Ref.Namespace
 	}
-	return a.Ref.Name < b.Ref.Name
+	return NaturalLess(a.Ref.Name, b.Ref.Name)
 }
 
 // Row is a flattened, visible tree row.

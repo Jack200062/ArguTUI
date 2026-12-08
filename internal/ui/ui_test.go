@@ -238,3 +238,17 @@ func TestUILogs(t *testing.T) {
 	h.key(tcell.KeyEnter)
 	h.waitGone("request=19")
 }
+
+func TestUISyncCompletionNotification(t *testing.T) {
+	h := startUI(t, fake.Config{Apps: 3, ResourcesPerApp: 4}, Options{})
+	h.waitFor("app-00000")
+	h.keys("s")
+	h.waitFor("Sync app-00000?")
+	for i := 0; i < 4; i++ {
+		h.key(tcell.KeyTab)
+	}
+	h.key(tcell.KeyEnter)
+	h.waitFor("app-00000: operation succeeded")
+	h.keys("c")
+	h.waitFor(`Copied "app-00000"`)
+}

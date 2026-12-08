@@ -47,7 +47,7 @@ Global: `:` command, `/` filter, `?` help, `esc` back/clear filter, `q` back (qu
 
 Applications: `enter` resources, `d` describe, `y` YAML, `D` diff, `s` sync, `r`/`R` refresh/hard refresh,
 `h` history/rollback, `e` events, `t` terminate operation, `a` toggle auto-sync, `ctrl-d` delete,
-`space`/`ctrl-space` mark/unmark, `o` open in the web UI, `w` wide columns, `shift-N/P/Y/H/A` sort.
+`space`/`ctrl-space` mark/unmark, `o` open in the web UI, `w` wide columns, `c` copy name (OSC 52), `ctrl-r` reload, `shift-N/P/Y/H/A` sort.
 
 Resources: `enter`/`→`/`←` expand/collapse, `E`/`C` expand/collapse all, `t` tree/flat, `o` orphaned,
 `y` YAML, `d` diff, `D` app diff, `l` logs, `e` events, `x` actions (e.g. restart), `s` sync (marked resources only
@@ -62,6 +62,7 @@ Text views: `/` search with highlighting, `n`/`N` next/previous match, `w` wrap,
 
 Mark applications with `space` and press `s`, `r`, `R`, `t`, `a` or `ctrl-d`: the action runs for all
 marked applications with up to 8 parallel requests and a summary is shown in the flash bar.
+When a sync started from ArguTUI finishes, a notification shows its result.
 
 ## Read-only mode
 

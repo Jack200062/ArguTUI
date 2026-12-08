@@ -247,12 +247,12 @@ func SortApps(items []*AppItem, spec SortSpec) {
 		case "destination":
 			return strings.Compare(a.App.DestinationString(), b.App.DestinationString())
 		}
-		return strings.Compare(a.App.Metadata.Name, b.App.Metadata.Name)
+		return NaturalCompare(a.App.Metadata.Name, b.App.Metadata.Name)
 	}
 	sort.Slice(items, func(i, j int) bool {
 		c := less(items[i], items[j])
 		if c == 0 {
-			c = strings.Compare(items[i].App.Metadata.Name, items[j].App.Metadata.Name)
+			c = NaturalCompare(items[i].App.Metadata.Name, items[j].App.Metadata.Name)
 			if c == 0 {
 				c = strings.Compare(items[i].Key, items[j].Key)
 			}

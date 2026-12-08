@@ -72,7 +72,7 @@ func (v *ResourcesView) Hints() []Hint {
 		{"enter", "Expand/collapse"}, {"→/←", "Expand/collapse"}, {"E/C", "Expand/collapse all"}, {"t", "Tree/flat"},
 		{"y", "YAML"}, {"d", "Diff"}, {"D", "App diff"}, {"l", "Logs"}, {"e", "Events"}, {"x", "Actions"},
 		{"s", "Sync (marked)"}, {"r", "Refresh app"}, {"h", "History"}, {"i", "App info"},
-		{"ctrl-d", "Delete resource"}, {"space", "Mark"}, {"o", "Orphaned"}, {"w", "Wide"},
+		{"ctrl-d", "Delete resource"}, {"space", "Mark"}, {"o", "Orphaned"}, {"w", "Wide"}, {"c", "Copy name"},
 	}
 }
 
@@ -224,6 +224,9 @@ func (v *ResourcesView) render() {
 		if p := a.Phase(); p == "Running" {
 			scope += " syncing"
 		}
+		if n := len(a.Status.Conditions); n > 0 {
+			scope += fmt.Sprintf(" ⚠%d", n)
+		}
 	}
 	mode := ""
 	if v.flat {
@@ -241,7 +244,11 @@ func (v *ResourcesView) RowColor(r int) tcell.Color {
 	if n.Orphaned {
 		return colorDim
 	}
-	return stateColor(n.Health, n.Sync, "")
+	c := stateColor(n.Health, n.Sync, "")
+	if c == colorOK && n.HasProblems() {
+		return colorWarn
+	}
+	return c
 }
 
 func (v *ResourcesView) Cell(r, c int) string {
@@ -393,6 +400,10 @@ func (v *ResourcesView) keys(ev *tcell.EventKey) *tcell.EventKey {
 		s := a.Session()
 		a.Go("Refresh", func(ctx context.Context) error { return s.Client.Refresh(ctx, v.name, v.ns, hard) },
 			func() { a.Flash(flashInfo, "Refresh of %s requested", v.name) })
+	case 'c':
+		if n != nil {
+			a.Copy(n.Ref.Name)
+		}
 	case 'h':
 		a.Push(NewHistoryView(a, v.name, v.ns))
 	case 'i':
@@ -449,6 +460,9 @@ func (v *ResourcesView) sync() {
 		[]Option{{"Prune", &prune}, {"Dry run", &dry}, {"Force", &force}, {"Apply only (skip hooks)", &applyOnly}},
 		func() {
 			s := v.app.Session()
+			if !dry {
+				v.app.TrackOp(v.ns + "/" + v.name)
+			}
 			v.app.Go("Sync", func(ctx context.Context) error {
 				return s.Client.Sync(ctx, v.name, v.ns, argocd.SyncOptions{Prune: prune, DryRun: dry, Force: force,
 					ApplyOnly: applyOnly, Resources: refs})
