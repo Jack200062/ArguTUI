@@ -12,8 +12,8 @@ import (
 	"github.com/rivo/tview"
 	"github.com/skratchdot/open-golang/open"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/model"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
 var appColumns = []Column{

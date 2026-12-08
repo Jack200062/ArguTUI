@@ -1,4 +1,4 @@
-module github.com/Jack200062/ArguTUI
+module github.com/Jack200062/ArguTUI/v2
 
 go 1.24.0
 

@@ -11,7 +11,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 const maxLogLines = 20000

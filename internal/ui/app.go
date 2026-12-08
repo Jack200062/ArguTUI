@@ -13,9 +13,9 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/auth"
+	"github.com/Jack200062/ArguTUI/v2/config"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/auth"
 )
 
 // Hint is a key hint shown in the header.
@@ -118,6 +118,13 @@ func (a *App) build() {
 	a.prompt.SetDoneFunc(a.promptDone)
 	a.prompt.SetChangedFunc(a.promptChanged)
 	a.prompt.SetAutocompleteFunc(a.autocomplete)
+	a.prompt.SetAutocompletedFunc(func(text string, _ int, source int) bool {
+		a.prompt.SetText(text)
+		if source == tview.AutocompletedEnter {
+			a.promptDone(tcell.KeyEnter)
+		}
+		return source != tview.AutocompletedNavigate
+	})
 	a.prompt.SetAutocompleteStyles(tcell.ColorDarkBlue, tcell.StyleDefault.Foreground(colorFg).Background(tcell.ColorDarkBlue),
 		tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(colorFocus))
 	a.prompt.SetInputCapture(a.promptKeys)

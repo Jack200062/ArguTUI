@@ -8,7 +8,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 // Palette loosely follows the default k9s skin.

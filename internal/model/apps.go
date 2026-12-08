@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 // AppItem wraps an application with precomputed, lower-cased search data so

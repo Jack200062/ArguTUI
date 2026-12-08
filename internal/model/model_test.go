@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 func mkApp(name, proj, health, sync string) argocd.Application {

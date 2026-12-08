@@ -25,8 +25,8 @@ import (
 	keyring "github.com/zalando/go-keyring"
 	"golang.org/x/oauth2"
 
-	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/config"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 const keyringService = "Jack200062.ArgoTUI"

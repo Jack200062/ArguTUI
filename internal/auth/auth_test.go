@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/fake"
+	"github.com/Jack200062/ArguTUI/v2/config"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/fake"
 )
 
 type stubPrompter struct {

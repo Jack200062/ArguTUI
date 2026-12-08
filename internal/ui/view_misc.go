@@ -10,8 +10,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/model"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
 // ListView is a generic table view over a loaded slice.

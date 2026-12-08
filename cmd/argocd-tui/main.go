@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/logx"
-	"github.com/Jack200062/ArguTUI/internal/ui"
+	"github.com/Jack200062/ArguTUI/v2/config"
+	"github.com/Jack200062/ArguTUI/v2/internal/logx"
+	"github.com/Jack200062/ArguTUI/v2/internal/ui"
 )
 
 var (

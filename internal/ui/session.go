@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/config"
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/model"
+	"github.com/Jack200062/ArguTUI/v2/config"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
 // Session is a live connection to one Argo CD instance. It keeps the

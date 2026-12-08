@@ -14,7 +14,7 @@ import (
 	"github.com/rivo/tview"
 	"gopkg.in/yaml.v3"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 // TextView is a scrollable, searchable text screen (YAML, diff, describe).
@@ -52,7 +52,7 @@ func (v *TextView) Filter() string             { return v.filter }
 func (v *TextView) Tick()                      {}
 
 func (v *TextView) Hints() []Hint {
-	return append([]Hint{{"/", "Search"}, {"n/N", "Next/prev match"}, {"w", "Wrap"}, {"g/G", "Top/bottom"}, {"ctrl-r", "Reload"}}, v.extra...)
+	return append([]Hint{{"n/N", "Next/prev match"}, {"w", "Wrap"}, {"g/G", "Top/bottom"}, {"ctrl-r", "Reload"}}, v.extra...)
 }
 
 func (v *TextView) setTitle() {

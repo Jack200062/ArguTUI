@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/internal/fake"
+	"github.com/Jack200062/ArguTUI/v2/internal/fake"
 )
 
 func main() {

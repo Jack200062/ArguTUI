@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/fake"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/fake"
 )
 
 func newClient(t *testing.T, cfg fake.Config) (*argocd.Client, *fake.Server) {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
 )
 
 // ResNode is a resource in the application tree.
@@ -73,7 +73,9 @@ func (n *ResNode) InfoString() string {
 type Tree struct {
 	Roots []*ResNode
 	All   []*ResNode
-	byKey map[string]*ResNode
+	// sorted is All in display order for the flat list mode.
+	sorted []*ResNode
+	byKey  map[string]*ResNode
 }
 
 // Get returns a node by key.
@@ -174,6 +176,8 @@ func BuildTree(tree *argocd.ApplicationTree, statuses []argocd.ResourceStatus) *
 		sortNodes(n.Children)
 	}
 	sortNodes(t.Roots)
+	t.sorted = append([]*ResNode(nil), t.All...)
+	sortNodes(t.sorted)
 	var setDepth func(ns []*ResNode, d int)
 	setDepth = func(ns []*ResNode, d int) {
 		for _, n := range ns {
@@ -241,12 +245,11 @@ func (t *Tree) Flatten(o FlattenOptions) []Row {
 	rows := make([]Row, 0, len(t.All))
 	visible := func(n *ResNode) bool { return o.ShowOrphaned || !n.Orphaned }
 	if o.Flat {
-		for _, n := range t.All {
+		for _, n := range t.sorted {
 			if visible(n) && (o.Query.Empty() || o.Query.Match(n)) {
 				rows = append(rows, Row{Node: n})
 			}
 		}
-		sort.SliceStable(rows, func(i, j int) bool { return nodeLess(rows[i].Node, rows[j].Node) })
 		return rows
 	}
 	var keep map[*ResNode]bool

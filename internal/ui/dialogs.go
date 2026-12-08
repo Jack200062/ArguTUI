@@ -7,8 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/internal/auth"
-	"github.com/Jack200062/ArguTUI/internal/model"
+	"github.com/Jack200062/ArguTUI/v2/internal/auth"
+	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
 func styleForm(f *tview.Form, title string) {
@@ -31,9 +31,12 @@ func (a *App) Confirm(title, message string, opts []Option, ok func()) {
 	f := tview.NewForm()
 	styleForm(f, title)
 	tv := tview.NewTextView().SetDynamicColors(true).SetText(message).SetWrap(true)
+	f.SetItemPadding(0)
 	for _, o := range opts {
 		o := o
-		f.AddCheckbox(o.Label, *o.Value, func(c bool) { *o.Value = c })
+		cb := tview.NewCheckbox().SetLabel(o.Label + " ").SetChecked(*o.Value).
+			SetCheckedString("[x]").SetUncheckedString("[ ]").SetChangedFunc(func(c bool) { *o.Value = c })
+		f.AddFormItem(cb)
 	}
 	f.AddButton("OK", func() { a.closeModal(); ok() })
 	f.AddButton("Cancel", func() { a.closeModal() })
@@ -50,7 +53,7 @@ func (a *App) Confirm(title, message string, opts []Option, ok func()) {
 	f.SetBorder(false)
 	tv.SetBorderPadding(0, 0, 1, 1)
 	flex.AddItem(inner, 0, 1, true)
-	a.ShowModal(flex, 70, lines+2*len(opts)+6)
+	a.ShowModal(flex, 70, lines+len(opts)+6)
 }
 
 // Choose shows a list of choices.

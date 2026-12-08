@@ -9,8 +9,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
-	"github.com/Jack200062/ArguTUI/internal/argocd"
-	"github.com/Jack200062/ArguTUI/internal/model"
+	"github.com/Jack200062/ArguTUI/v2/internal/argocd"
+	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
 var resColumns = []Column{
@@ -152,8 +152,10 @@ func (v *ResourcesView) load(ctx context.Context, s *Session) {
 			sleepCtx(ctx, 5*time.Second)
 		}
 	}()
-	// Coalesce: rebuild at most once per second.
-	tick := time.NewTicker(time.Second)
+	// Coalesce: rebuild at most once per interval. The interval grows with
+	// the cost of a rebuild so huge trees never saturate the CPU.
+	interval := time.Second
+	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	curApp := app
 	dirty := false
@@ -173,7 +175,12 @@ func (v *ResourcesView) load(ctx context.Context, s *Session) {
 				continue
 			}
 			dirty = false
+			start := time.Now()
 			nt := model.BuildTree(lastTree, curApp.Status.Resources)
+			if d := 10 * time.Since(start); d > interval {
+				interval = d
+				tick.Reset(interval)
+			}
 			ca := curApp
 			v.post(func() { v.appObj, v.tree = ca, nt; v.render() })
 		}
