@@ -101,6 +101,7 @@ func (v *AppsView) Hints() []Hint {
 		{"s", "Sync"}, {"r", "Refresh"}, {"R", "Hard refresh"}, {"h", "History"},
 		{"e", "Events"}, {"t", "Terminate op"}, {"a", "Toggle auto-sync"}, {"ctrl-d", "Delete"},
 		{"space", "Mark"}, {"ctrl-space", "Clear marks"}, {"o", "Open in browser"}, {"w", "Wide"},
+		{"c", "Copy name"}, {"ctrl-r", "Reload"},
 		{"shift-n/p/y/h/a", "Sort"},
 	}
 	for _, q := range quickFilters {
@@ -207,6 +208,12 @@ func (v *AppsView) keys(ev *tcell.EventKey) *tcell.EventKey {
 		v.table.ClearMarks()
 		v.reload(true)
 		return nil
+	case tcell.KeyCtrlR:
+		if s := a.Session(); s != nil {
+			s.Resync()
+			a.Flash(flashInfo, "Reloading application list…")
+		}
+		return nil
 	case tcell.KeyRune:
 	default:
 		return ev
@@ -228,6 +235,10 @@ func (v *AppsView) keys(ev *tcell.EventKey) *tcell.EventKey {
 		v.setSort("age")
 	case 'w':
 		v.table.ToggleWide()
+	case 'c':
+		if it != nil {
+			a.Copy(it.App.Metadata.Name)
+		}
 	case 's':
 		v.syncApps()
 	case 'r', 'R':
@@ -335,6 +346,11 @@ func (v *AppsView) syncApps() {
 		[]Option{{"Prune", &prune}, {"Dry run", &dry}, {"Force", &force}, {"Apply only (skip hooks)", &applyOnly}},
 		func() {
 			s := v.app.Session()
+			if !dry {
+				for _, it := range items {
+					v.app.TrackOp(it.Key)
+				}
+			}
 			v.bulk("Sync", items, func(ctx context.Context, app *argocd.Application) error {
 				return s.Client.Sync(ctx, app.Metadata.Name, app.Metadata.Namespace,
 					argocd.SyncOptions{Prune: prune, DryRun: dry, Force: force, ApplyOnly: applyOnly})

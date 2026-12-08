@@ -85,6 +85,8 @@ type App struct {
 	session   *Session
 	flashSeq  int
 	modalOpen bool
+	screen    tcell.Screen
+	ops       map[string]time.Time // app key -> time an operation was requested
 }
 
 // New creates the application.
@@ -98,8 +100,51 @@ func New(opts Options) *App {
 	if a.opts.AuthStore == nil {
 		a.opts.AuthStore = auth.DefaultStore()
 	}
+	a.ops = map[string]time.Time{}
 	a.build()
+	a.SetBeforeDrawFunc(func(s tcell.Screen) bool { a.screen = s; return false })
+	if opts.Config.UI.Mouse {
+		a.EnableMouse(true)
+	}
 	return a
+}
+
+// Copy puts text on the clipboard using OSC 52 (works over SSH in most terminals).
+func (a *App) Copy(text string) {
+	if a.screen == nil {
+		return
+	}
+	a.screen.SetClipboard([]byte(text))
+	a.Flash(flashInfo, "Copied %q to clipboard", truncate(text, 60))
+}
+
+// TrackOp reports the result of an operation on the application once it
+// finishes. Must be called on the UI goroutine.
+func (a *App) TrackOp(key string) { a.ops[key] = time.Now().Add(-2 * time.Second) }
+
+func (a *App) checkOps() {
+	s := a.Session()
+	if s == nil || len(a.ops) == 0 {
+		return
+	}
+	for key, since := range a.ops {
+		it := s.Store.Get(key)
+		if it == nil || time.Since(since) > 30*time.Minute {
+			delete(a.ops, key)
+			continue
+		}
+		op := it.App.Status.OperationState
+		if op == nil || op.StartedAt == nil || op.StartedAt.Before(since) || op.FinishedAt == nil {
+			continue
+		}
+		delete(a.ops, key)
+		switch op.Phase {
+		case "Succeeded":
+			a.Flash(flashInfo, "%s: operation succeeded (%s)", it.App.Metadata.Name, truncate(op.Message, 80))
+		default:
+			a.Flash(flashErr, "%s: operation %s: %s", it.App.Metadata.Name, op.Phase, truncate(op.Message, 120))
+		}
+	}
 }
 
 func (a *App) build() {
@@ -194,6 +239,8 @@ func (a *App) boot() {
 		}
 	} else if len(a.cfg.Instances) == 1 {
 		inst = a.cfg.Instances[0]
+	} else if last := loadState().LastContext; last != "" {
+		inst = a.cfg.Find(last)
 	}
 	if inst == nil {
 		a.Push(NewContextsView(a))
@@ -269,6 +316,7 @@ func (a *App) Connect(inst *config.Instance) {
 				a.mu.Unlock()
 				a.closeModal()
 				a.Flash(flashInfo, "Connected to %s: %d applications", inst.Name, s.Store.Len())
+				saveState(uiState{LastContext: inst.Name})
 				a.Reset(NewAppsView(a, a.cfg.UI.DefaultFilter))
 				if c := a.opts.Command; c != "" {
 					a.opts.Command = ""
@@ -478,6 +526,7 @@ func (a *App) ticker() {
 				if v := a.Top(); v != nil && !a.modalOpen {
 					v.Tick()
 				}
+				a.checkOps()
 				if n%5 == 0 {
 					a.updateInfo()
 				}

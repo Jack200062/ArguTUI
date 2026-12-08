@@ -50,6 +50,8 @@ type UI struct {
 	Headless bool `mapstructure:"headless"`
 	// DefaultFilter is applied to the application list on startup.
 	DefaultFilter string `mapstructure:"defaultfilter"`
+	// Mouse enables mouse support (click to select, wheel to scroll).
+	Mouse bool `mapstructure:"mouse"`
 	// ExpandThreshold: trees with fewer nodes are expanded by default.
 	ExpandThreshold int `mapstructure:"expandthreshold"`
 }

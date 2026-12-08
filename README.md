@@ -38,6 +38,8 @@ Apps:    3001 ♥1498 ✖744 ↻429 <e> Events          <ctrl-d> Delete   <0> al
 - **Operate**: sync with prune/dry-run/force/apply-only options, sync selected resources only,
   normal/hard refresh, terminate operation, toggle auto-sync, rollback from history, resource
   actions (e.g. `restart` a Deployment), delete resources or applications (cascade options).
+- **Quality of life**: natural sorting (`app-2` before `app-10`), copy names to the clipboard (`c`, OSC 52),
+  notifications when syncs finish, last context remembered, pods with restarts highlighted, optional mouse.
 - **Bulk actions**: mark rows with `space` and sync/refresh/delete/terminate them in parallel.
 - **More views**: projects, clusters, repositories, ApplicationSets, contexts (instances).
 - **Live updates** through Argo CD watch streams (falls back to polling), coalesced redraws.

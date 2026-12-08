@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org).
 
+## [2.1.0] - 2026-12-09
+
+### Added
+- Notification when a sync started from ArguTUI finishes (succeeded / failed).
+- `c` copies the application or resource name to the clipboard (OSC 52, works over SSH).
+- `ctrl-r` reloads the application list.
+- The last used context is opened on startup when several are configured.
+- `ui.mouse` option.
+- Pods with restarts or non-running containers are highlighted even when healthy;
+  the resource view title shows the number of application conditions.
+
+### Changed
+- Natural sort order for application and resource names.
+
 ## [2.0.0] - 2026-12-09
 
 Complete rewrite with a k9s style interface.

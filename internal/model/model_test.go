@@ -221,3 +221,18 @@ func BenchmarkSelect10k(b *testing.B) {
 		s.Select(q, SortSpec{Column: "name"})
 	}
 }
+
+func TestNaturalCompare(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want int
+	}{
+		{"app-2", "app-10", -1}, {"app-10", "app-2", 1}, {"a", "a", 0}, {"a1b2", "a1b10", -1},
+		{"web-007", "web-7", 0}, {"abc", "abd", -1}, {"ab", "abc", -1}, {"x9", "x10y", -1},
+	}
+	for _, c := range cases {
+		if got := NaturalCompare(c.a, c.b); got != c.want {
+			t.Errorf("%s vs %s: %d want %d", c.a, c.b, got, c.want)
+		}
+	}
+}
