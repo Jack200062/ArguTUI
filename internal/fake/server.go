@@ -504,7 +504,7 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, rest string) {
 				}{}
 			}
 		})
-		writeJSON(w, st.app)
+		writeJSON(w, s.snapshot(st))
 	case sub == "resource-tree":
 		writeJSON(w, st.tree)
 	case sub == "sync" && r.Method == http.MethodPost:
@@ -518,14 +518,16 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, rest string) {
 				fin := time.Now()
 				a.Status.OperationState = &argocd.OperationState{Phase: "Succeeded", Message: "successfully synced", StartedAt: &now, FinishedAt: &fin}
 				a.Status.Sync.Status = argocd.SyncSynced
-				for i := range a.Status.Resources {
-					a.Status.Resources[i].Status = argocd.SyncSynced
+				res := append([]argocd.ResourceStatus(nil), a.Status.Resources...) // copy: old snapshots are shared
+				for i := range res {
+					res[i].Status = argocd.SyncSynced
 				}
+				a.Status.Resources = res
 			})
 		}()
-		writeJSON(w, st.app)
+		writeJSON(w, s.snapshot(st))
 	case sub == "rollback" && r.Method == http.MethodPost:
-		writeJSON(w, st.app)
+		writeJSON(w, s.snapshot(st))
 	case sub == "operation" && r.Method == http.MethodDelete:
 		s.update(name, func(a *argocd.Application) {
 			if a.Status.OperationState != nil {
@@ -632,6 +634,12 @@ func (s *Server) logs(w http.ResponseWriter, r *http.Request, q map[string][]str
 			}
 		}
 	}
+}
+
+func (s *Server) snapshot(st *appState) argocd.Application {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return st.app
 }
 
 // AppCount returns the number of applications.
