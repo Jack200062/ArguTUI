@@ -26,4 +26,6 @@ go.work.sum
 
 .vscode
 config/config.yml
-file.txt
+file.txtbin/
+build/
+dist/

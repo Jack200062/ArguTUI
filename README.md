@@ -1,151 +1,129 @@
-# ArguTUI - Terminal UI for ArgoCD
+# ArguTUI — a k9s-style terminal UI for Argo CD
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Status: Active](https://img.shields.io/badge/Status-Active-green.svg)
 
-**ArguTUI** is a modern terminal user interface for ArgoCD that provides a feature-rich TUI client for interacting with your ArgoCD instances directly from the terminal.
+ArguTUI lets you watch and operate Argo CD from the terminal the way k9s lets
+you operate Kubernetes: a live, filterable table of applications, a resource
+tree per application, diffs, logs, events, history/rollback, resource actions
+and bulk sync — all keyboard driven and fast on installations with thousands
+of applications and tens of thousands of resources.
+
+```
+Context: prod                 <enter> Resources   <s> Sync          <space> Mark        <1> out-of-sync    _                 _____ _ _
+Server:  argocd.example.com   <d> Describe        <r> Refresh       <ctrl-space> Clear  <2> unhealthy     /_\  _ _ __ _ _  _|_   _| | |
+User:    alice                <y> YAML            <R> Hard refresh  <o> Open in browser <3> syncing      / _ \| '_/ _' | || | | | | | |
+Argo CD: v2.14.3              <D> Diff            <h> History       <w> Wide            <4> degraded    /_/ \_\_| \__, |\_,_| |_| |___|
+Apps:    3001 ♥1498 ✖744 ↻429 <e> Events          <ctrl-d> Delete   <0> all             <:> Command                |___/        argocd
+┌──────────────────────────────── Applications(prod)[251/3001] </proj:payments !h:healthy> ────────────────────────────────┐
+│ NAME↑              PROJECT    SYNC        HEALTH        OPERATION REVISION DESTINATION            AUTO  AGE              │
+│ payments-api       payments   ↻ OutOfSync ✖ Degraded    Error     4f1c2ab  in-cluster/payments    on     3m              │
+│ payments-worker    payments   ✔ Synced    ◌ Progressing Running   4f1c2ab  in-cluster/payments    on    12s              │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ <applications>
+```
 
 ## Features
 
-- **Multi-Instance Management** - Connect to and switch between multiple ArgoCD instances
-- **Application Overview** - List all ArgoCD applications with sync and health status information
-- **Resource Management** - View and navigate through Kubernetes resources for each application
-- **Tree-Based Resource View** - View resource dependencies in a tree structure with expand/collapse functionality
-- **Powerful Filtering** - Filter by project, health status, sync status, and resource types
-- **Quick Navigation** - Intuitive keyboard shortcuts for core actions
-- **Search** - Fast search through applications and resources
-- **Refresh and Sync** - Update status and force sync applications directly from the interface
+- **k9s look and feel**: header with context info, auto-generated key hints and logo,
+  breadcrumbs, flash messages, `:` command prompt with completion and history,
+  `/` live filter, `esc` to go back, `?` for help.
+- **Applications**: sync/health/operation/revision/destination/auto-sync/age columns,
+  colour coded rows, sorting (`shift-N/P/Y/H/A`), quick filters (`0`–`5`), wide mode (`w`).
+- **Powerful filters**: `payments !h:healthy proj:a,b label:team=x sync:outofsync auto:false repo:… cluster:… image:nginx`.
+- **Resource tree** per application (Deployment → ReplicaSet → Pod …) with expand/collapse,
+  flat mode, orphaned resources, pod info (status, restarts).
+- **Inspect**: live YAML (`y`), live-vs-desired diff for a resource (`d`) or the whole app (`D`),
+  describe (`d` on an app), Kubernetes events (`e`), streaming pod/workload logs (`l`) with
+  autoscroll, timestamps, previous container, container picker and grep.
+- **Operate**: sync with prune/dry-run/force/apply-only options, sync selected resources only,
+  normal/hard refresh, terminate operation, toggle auto-sync, rollback from history, resource
+  actions (e.g. `restart` a Deployment), delete resources or applications (cascade options).
+- **Bulk actions**: mark rows with `space` and sync/refresh/delete/terminate them in parallel.
+- **More views**: projects, clusters, repositories, ApplicationSets, contexts (instances).
+- **Live updates** through Argo CD watch streams (falls back to polling), coalesced redraws.
+- **Auth**: API token, username/password, SSO (Dex or external OIDC, browser + PKCE).
+  Sessions are cached in the OS keychain (file fallback); expired sessions trigger a new login.
+- **Zero config for argocd CLI users**: contexts from `~/.config/argocd/config` and
+  `ARGOCD_SERVER`/`ARGOCD_AUTH_TOKEN` are picked up automatically.
+- **Safety**: global `--readonly` flag or per-instance `readOnly: true`; destructive actions ask for confirmation.
+- **Performance**: virtual tables (only visible rows are rendered), reduced list payloads via
+  field projection, indexed in-memory store. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Installation
 
-### Binary Releases
-
-The easiest way to install ArguTUI is to download the pre-built binaries from the [Releases](https://github.com/Jack200062/ArguTUI/releases) page.
+Download a binary from the [releases page](https://github.com/Jack200062/ArguTUI/releases):
 
 ```bash
-# Download the latest release (replace X.Y.Z with the latest version)
-curl -L https://github.com/Jack200062/ArguTUI/releases/download/vX.Y.Z/argutui_X.Y.Z_linux_amd64.tar.gz | tar xz
-
-# Move to a directory in your PATH
+VERSION=2.0.0   # see releases
+OS=linux        # linux | darwin
+ARCH=amd64      # amd64 | arm64
+curl -L https://github.com/Jack200062/ArguTUI/releases/download/v${VERSION}/argutui_${VERSION}_${OS}_${ARCH}.tar.gz | tar xz argutui
 sudo mv argutui /usr/local/bin/
 ```
 
-### From Source
+Or build from source (Go 1.24+):
 
 ```bash
-# Prerequisites: Go 1.16 or higher
-
-# Clone the repository
-git clone https://github.com/Jack200062/ArguTUI.git
-cd ArguTUI
-
-# Build the application
-go build -o bin/argutui ./cmd/argocd-tui
-
-# Run
-./bin/argutui
+go install github.com/Jack200062/ArguTUI/v2/cmd/argocd-tui@latest   # installs "argocd-tui"
+# or
+git clone https://github.com/Jack200062/ArguTUI && cd ArguTUI && make build   # bin/argutui
 ```
 
-## Getting Started
+## Quick start
 
-1. **Prepare Configuration File**
-
-   Create a `config.yml` file with your ArgoCD instance details:
-
-   ```yaml
-   instances:
-     - name: production
-       url: https://argocd.production.example.com
-       token: <your-argocd-api-token>
-       insecureskipverify: false
-   ```
-
-   By default, ArguTUI looks for this file at `config/config.yml`, but you can specify a different location with the `CONFIG_PATH` environment variable:
-
-   ```bash
-   export CONFIG_PATH=/path/to/your/config.yml
-   ```
-
-2. **Obtain ArgoCD API Token**
-
-   You'll need an API token from ArgoCD:
-
-   ```bash
-   # Using ArgoCD CLI
-   argocd account generate-token
-
-   # Or via the API
-   curl -X POST -d '{"username":"admin","password":"password"}' https://argocd.example.com/api/v1/session
-   ```
-
-3. **Launch ArguTUI**
-
-   ```bash
-   argutui
-   ```
-
-   If you have multiple instances configured, you'll be presented with a selection screen. Otherwise, ArguTUI will connect directly to the single instance defined in your configuration.
-
-## Configuration Details
-
-### Config File Structure
+If you already use the `argocd` CLI, just run `argutui` — your CLI contexts are imported.
+Otherwise create `~/.config/argutui/config.yml`:
 
 ```yaml
 instances:
-  - name: prod                          # A friendly name for the instance
-    url: https://argocd.example.com     # ArgoCD API server URL
-    token: eyJhbGciOiJIUzI1NiIsInR5...  # Your ArgoCD API token
-    insecureskipverify: false           # Whether to skip TLS verification
-
-  - name: dev
-    url: https://argocd-dev.example.com
-    token: abcdefghijklmnopqrstuvwxyz
-    insecureskipverify: true
+  - name: prod
+    url: https://argocd.example.com
+    loginType: sso              # token | credentials | sso
+  - name: lab
+    url: https://localhost:8080
+    token: $ARGOCD_AUTH_TOKEN   # "$VAR" reads an environment variable
+    insecureSkipVerify: true
 ```
 
-### Configuration Options
+See [config/config.yml.example](config/config.yml.example) for all options and
+[docs/USAGE.md](docs/USAGE.md) for the full guide ([на русском](docs/USAGE.ru.md)).
 
-- `name`: A descriptive name for your ArgoCD instance
-- `url`: The URL of your ArgoCD API server
-- `token`: Your ArgoCD API token
-- `insecureskipverify`: Set to `true` to skip TLS certificate verification (useful for development environments)
+```text
+argutui [flags]
+  -c, --context string     instance to open
+      --config string      config file (default ~/.config/argutui/config.yml, $CONFIG_PATH)
+      --readonly           disable all mutating actions
+      --command string     initial command, e.g. "apps health:degraded"
+      --request-timeout    API request timeout (default 1m)
+      --debug              verbose log (~/.local/state/argutui/argutui.log)
+      --version
+```
 
-## Key Shortcuts
+## Key bindings (most important)
 
-### Global
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `:` | command (`apps`, `proj`, `clusters`, `repos`, `appsets`, `ctx`, `res <app>`, `q`) | `/` | filter |
+| `enter` | open / expand | `esc` | back / clear filter |
+| `s` | sync (dialog) | `r` / `R` | refresh / hard refresh |
+| `d` | describe app / diff resource | `D` | diff whole app |
+| `y` | YAML | `l` | logs |
+| `e` | events | `h` | history & rollback |
+| `x` | resource actions | `t` | terminate op (apps) / tree↔flat (resources) |
+| `a` | toggle auto-sync | `ctrl-d` | delete |
+| `space` | mark row | `ctrl-space` | clear marks |
+| `o` | open in Argo CD web UI | `?` | help |
 
-| Key           | Action                     |
-|---------------|----------------------------|
-| <kbd>q</kbd>  | Quit application           |
-| <kbd>?</kbd>  | Show help                  |
-| <kbd>b</kbd>  | Go back                    |
-| <kbd>/</kbd>  | Search in current view     |
-| <kbd>I</kbd>  | Return to instance select  |
+## Development
 
-### Applications Screen
-
-| Key              | Action                    |
-|------------------|---------------------------|
-| <kbd>Enter</kbd> | Open application resources|
-| <kbd>R</kbd>     | Refresh all applications  |
-| <kbd>r</kbd>     | Refresh selected app      |
-| <kbd>S</kbd>     | Sync application          |
-| <kbd>D</kbd>     | Delete application        |
-| <kbd>f, F</kbd>  | Show filter menu          |
-| <kbd>c, C</kbd>  | Clear all filters         |
-
-### Resources Screen
-
-| Key           | Action                     |
-|---------------|----------------------------|
-| <kbd>Enter</kbd> | Expand/collapse resource |
-| <kbd>t</kbd>  | Toggle all expansions      |
-| <kbd>f, F</kbd> | Show filter menu         |
+```bash
+make test        # unit + UI tests (tcell simulation screen) with -race
+make perf        # performance tests (10k apps, 50k resources)
+make demo        # run against an in-memory fake Argo CD (2000 apps)
+go run ./cmd/fakeargocd -apps 5000 -big 50000   # fake API server for manual testing
+hack/kind-argocd.sh   # real Argo CD in kind + integration tests (go test -tags integration)
+```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-*Made with ❤️ by [Jack200062](https://github.com/Jack200062)*
+MIT — see [LICENSE](LICENSE).

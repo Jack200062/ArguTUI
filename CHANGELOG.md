@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to this project are documented here. The project follows
+[Semantic Versioning](https://semver.org).
+
+## [2.0.0] - 2026-12-09
+
+Complete rewrite with a k9s style interface.
+
+### Breaking changes
+- Key bindings follow k9s conventions: `s` sync (with options dialog), `ctrl-d` delete,
+  `esc` back, `shift-<letter>` sort, `space` mark. See `?` in the app.
+- Go module path is now `github.com/Jack200062/ArguTUI/v2`.
+- Default config location is `~/.config/argutui/config.yml` (the old `config/config.yml`
+  and `CONFIG_PATH` still work).
+- The implicit OAuth grant was dropped; SSO uses authorization code + PKCE.
+- Credentials login no longer stores the password; the session token is cached instead.
+
+### Added
+- Header with context information and key hints, breadcrumbs, flash messages, `:` commands
+  with completion and history, live `/` filter with a field query language, quick filters.
+- Views: resource tree, live YAML, diff (resource and application), describe, events,
+  streaming logs (pods and workloads), history with rollback, projects, clusters,
+  repositories, ApplicationSets, contexts, help.
+- Actions: sync options (prune, dry-run, force, apply-only, selected resources), hard refresh,
+  terminate operation, toggle auto-sync, resource actions (restart …), delete resource,
+  cascade/background delete, open in web UI, bulk actions on marked rows.
+- Live updates via Argo CD watch streams with polling fallback.
+- argocd CLI config and `ARGOCD_SERVER`/`ARGOCD_AUTH_TOKEN` import, read-only mode,
+  custom headers, gRPC-web root path, `$ENV` tokens, file logging.
+- Fake Argo CD API server (`cmd/fakeargocd`), UI tests on a simulated terminal,
+  performance tests, integration tests and `hack/kind-argocd.sh`.
+
+### Changed
+- Replaced the Argo CD Go module with a small REST client (no Kubernetes dependency
+  tree, ~15 MB binary; list
+  payloads reduced with field projection).
+- Logs go to `~/.local/state/argutui/argutui.log` instead of the terminal.
+
+### Performance
+- Virtual tables and an indexed store: 10k applications and 50k-resource trees stay
+  interactive (see docs/PERFORMANCE.md).
+
+## [1.1.0]
+- OAuth/SSO and credentials login, UI updates.
+
+## [1.0.0]
+- First release.

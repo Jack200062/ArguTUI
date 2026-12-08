@@ -673,3 +673,29 @@ func (c *Client) PodLogs(ctx context.Context, app, appNs string, o LogOptions, f
 	}
 	return err
 }
+
+// ApplicationSet is a reduced ApplicationSet object.
+type ApplicationSet struct {
+	Metadata ObjectMeta `json:"metadata"`
+	Spec     struct {
+		Generators []map[string]json.RawMessage `json:"generators"`
+	} `json:"spec"`
+	Status struct {
+		Conditions []struct {
+			Type    string `json:"type"`
+			Status  string `json:"status"`
+			Message string `json:"message"`
+		} `json:"conditions"`
+	} `json:"status"`
+}
+
+// ListApplicationSets lists ApplicationSets.
+func (c *Client) ListApplicationSets(ctx context.Context) ([]ApplicationSet, error) {
+	var out struct {
+		Items []ApplicationSet `json:"items"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/api/v1/applicationsets", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out.Items, nil
+}

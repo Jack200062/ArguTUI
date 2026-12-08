@@ -7,97 +7,52 @@ on:
 
 permissions:
   contents: write
-  packages: read
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v4
+      - uses: actions/setup-go@v5
         with:
-          go-version: '1.21'
+          go-version-file: go.mod
           cache: true
 
-      - name: Get version from tag
-        id: get_version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Generate build date
-        id: build_date
-        run: echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $GITHUB_OUTPUT
+      - name: Test
+        run: go test -race -count=1 ./...
 
       - name: Build binaries
         run: |
+          VERSION=${GITHUB_REF_NAME}
+          V=${VERSION#v}
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           mkdir -p dist
-          
-          # Build for various platforms
-          GOOS=linux GOARCH=amd64 go build -ldflags="-X 'main.Version=${{ steps.get_version.outputs.VERSION }}' -X 'main.BuildDate=${{ steps.build_date.outputs.BUILD_DATE }}'" -o dist/argutui-${{ steps.get_version.outputs.VERSION }}-linux-amd64 ./cmd/argocd-tui
-          GOOS=linux GOARCH=arm64 go build -ldflags="-X 'main.Version=${{ steps.get_version.outputs.VERSION }}' -X 'main.BuildDate=${{ steps.build_date.outputs.BUILD_DATE }}'" -o dist/argutui-${{ steps.get_version.outputs.VERSION }}-linux-arm64 ./cmd/argocd-tui
-          GOOS=darwin GOARCH=amd64 go build -ldflags="-X 'main.Version=${{ steps.get_version.outputs.VERSION }}' -X 'main.BuildDate=${{ steps.build_date.outputs.BUILD_DATE }}'" -o dist/argutui-${{ steps.get_version.outputs.VERSION }}-darwin-amd64 ./cmd/argocd-tui
-          GOOS=darwin GOARCH=arm64 go build -ldflags="-X 'main.Version=${{ steps.get_version.outputs.VERSION }}' -X 'main.BuildDate=${{ steps.build_date.outputs.BUILD_DATE }}'" -o dist/argutui-${{ steps.get_version.outputs.VERSION }}-darwin-arm64 ./cmd/argocd-tui
-          GOOS=windows GOARCH=amd64 go build -ldflags="-X 'main.Version=${{ steps.get_version.outputs.VERSION }}' -X 'main.BuildDate=${{ steps.build_date.outputs.BUILD_DATE }}'" -o dist/argutui-${{ steps.get_version.outputs.VERSION }}-windows-amd64.exe ./cmd/argocd-tui
-          
-          # Create checksum file
-          cd dist
-          sha256sum * > checksums.txt
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}
+            name=argutui; [ "$os" = windows ] && name=argutui.exe
+            mkdir -p build/$os-$arch
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildDate=${DATE}" \
+              -o build/$os-$arch/$name ./cmd/argocd-tui
+            cp README.md LICENSE build/$os-$arch/
+            if [ "$os" = windows ]; then
+              (cd build/$os-$arch && zip -q ../../dist/argutui_${V}_${os}_${arch}.zip *)
+            else
+              tar -C build/$os-$arch -czf dist/argutui_${V}_${os}_${arch}.tar.gz .
+            fi
+          done
+          cd dist && sha256sum * > checksums.txt
 
-      - name: Generate changelog
-        id: changelog
-        uses: mikepenz/release-changelog-builder-action@v4
-        with:
-          configurationJson: |
-            {
-              "categories": [
-                {
-                  "title": "## 🚀 Features",
-                  "labels": ["feature", "enhancement"]
-                },
-                {
-                  "title": "## 🐛 Fixes",
-                  "labels": ["fix", "bug"]
-                },
-                {
-                  "title": "## 🧰 Maintenance",
-                  "labels": ["chore", "documentation", "refactor"]
-                }
-              ]
-            }
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Generate release notes
-        id: release_notes
+      - name: Release notes
         run: |
-          {
-            echo "# ArguTUI ${{ steps.get_version.outputs.VERSION }}"
-            echo ""
-            echo "${{ steps.changelog.outputs.changelog }}"
-            echo ""
-            echo "## Binaries"
-            echo ""
-            echo "The following binaries are available for this release:"
-            echo ""
-            echo "- Linux (amd64): \`argutui-${{ steps.get_version.outputs.VERSION }}-linux-amd64\`"
-            echo "- Linux (arm64): \`argutui-${{ steps.get_version.outputs.VERSION }}-linux-arm64\`"
-            echo "- macOS (amd64): \`argutui-${{ steps.get_version.outputs.VERSION }}-darwin-amd64\`"
-            echo "- macOS (arm64): \`argutui-${{ steps.get_version.outputs.VERSION }}-darwin-arm64\`"
-            echo "- Windows (amd64): \`argutui-${{ steps.get_version.outputs.VERSION }}-windows-amd64.exe\`"
-            echo ""
-            echo "All files come with checksums in the \`checksums.txt\` file."
-          } > release_notes.md
+          V=${GITHUB_REF_NAME}
+          awk -v v="## [${V#v}]" 'index($0,v)==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > release_notes.md
+          [ -s release_notes.md ] || echo "Release ${V}" > release_notes.md
 
-      - name: Create release
-        uses: softprops/action-gh-release@v1
+      - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/*
+          files: dist/*
           body_path: release_notes.md
-          token: ${{ secrets.GITHUB_TOKEN }}
-          draft: false
-          prerelease: false

@@ -307,6 +307,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.Info.ServerVersion = "1.32"
 		c.Info.ApplicationsCount = int64(len(s.order))
 		writeJSON(w, map[string]interface{}{"items": []argocd.Cluster{c}})
+	case p == "/api/v1/applicationsets":
+		writeJSON(w, map[string]interface{}{"items": []map[string]interface{}{{
+			"metadata": map[string]interface{}{"name": "per-cluster", "namespace": "argocd", "creationTimestamp": time.Now().Add(-time.Hour)},
+			"spec":     map[string]interface{}{"generators": []map[string]interface{}{{"clusters": map[string]interface{}{}}}},
+			"status":   map[string]interface{}{"conditions": []map[string]string{{"type": "ResourcesUpToDate", "status": "True", "message": "All applications have been generated successfully"}}},
+		}}})
 	case p == "/api/v1/repositories":
 		var items []argocd.Repository
 		for i := 0; i < s.cfg.Projects; i++ {

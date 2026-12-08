@@ -312,6 +312,44 @@ func NewReposView(a *App) *ListView {
 	return v
 }
 
+// NewAppSetsView lists ApplicationSets.
+func NewAppSetsView(a *App) *ListView {
+	s := a.Session()
+	cols := []Column{{Title: "NAME", Expand: 1}, {Title: "NAMESPACE"}, {Title: "GENERATORS", Expand: 1},
+		{Title: "STATUS"}, {Title: "MESSAGE", Expand: 2, MaxWidth: 80}, {Title: "AGE", Align: tview.AlignRight}}
+	return NewListView(a, "applicationsets", "ApplicationSets", cols, func(ctx context.Context) ([][]string, []tcell.Color, error) {
+		sets, err := s.Client.ListApplicationSets(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		var rows [][]string
+		var colors []tcell.Color
+		for _, as := range sets {
+			var gens []string
+			for _, g := range as.Spec.Generators {
+				for k := range g {
+					gens = append(gens, k)
+				}
+			}
+			sort.Strings(gens)
+			status, msg, col := "", "", colorFg
+			for _, c := range as.Status.Conditions {
+				if c.Type == "ErrorOccurred" && c.Status == "True" {
+					status, msg, col = "Error", c.Message, colorError
+					break
+				}
+				if c.Type == "ResourcesUpToDate" {
+					status, msg = "UpToDate="+c.Status, c.Message
+				}
+			}
+			rows = append(rows, []string{as.Metadata.Name, as.Metadata.Namespace, strings.Join(gens, ","), status,
+				strings.ReplaceAll(msg, "\n", " "), age(as.Metadata.CreationTimestamp)})
+			colors = append(colors, col)
+		}
+		return rows, colors, nil
+	})
+}
+
 // NewContextsView lists configured Argo CD instances.
 func NewContextsView(a *App) *ListView {
 	cols := []Column{{Title: "NAME", Expand: 1}, {Title: "SERVER", Expand: 2}, {Title: "LOGIN"}, {Title: "SOURCE"}, {Title: "READ-ONLY"}, {Title: "ACTIVE"}}

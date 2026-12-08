@@ -163,6 +163,11 @@ func TestUIBrowseFilterAndViews(t *testing.T) {
 	h.key(tcell.KeyEnter) // first project -> apps filtered
 	h.waitFor("</project:team-0>")
 
+	h.keys(":appsets")
+	h.key(tcell.KeyEnter)
+	h.waitFor("per-cluster")
+	h.key(tcell.KeyEscape)
+
 	h.keys(":clusters")
 	h.key(tcell.KeyEnter)
 	h.waitFor("in-cluster")

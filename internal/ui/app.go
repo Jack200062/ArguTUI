@@ -651,6 +651,7 @@ func init() {
 		{[]string{"apps", "app", "applications", "a"}, "Applications (optional filter)", func(a *App, args string) { a.Reset(NewAppsView(a, args)) }, true},
 		{[]string{"projects", "proj", "appprojects"}, "Projects", func(a *App, _ string) { a.Push(NewProjectsView(a)) }, true},
 		{[]string{"clusters", "cluster", "cl"}, "Clusters", func(a *App, _ string) { a.Push(NewClustersView(a)) }, true},
+		{[]string{"appsets", "applicationsets", "as"}, "ApplicationSets", func(a *App, _ string) { a.Push(NewAppSetsView(a)) }, true},
 		{[]string{"repos", "repositories", "repo"}, "Repositories", func(a *App, _ string) { a.Push(NewReposView(a)) }, true},
 		{[]string{"contexts", "context", "ctx", "instances"}, "Switch Argo CD instance (ctx <name>)", func(a *App, args string) {
 			if args != "" {
