@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org).
 
+## [2.1.1] - 2026-12-09
+
+### Fixed
+- Release workflow: performance tests no longer run under the race detector, which made
+  the v2.0.0/v2.1.0 release builds fail before publishing binaries.
+
 ## [2.1.0] - 2026-12-09
 
 ### Added

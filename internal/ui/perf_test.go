@@ -12,8 +12,8 @@ import (
 // TestPerfUIEndToEnd measures user visible latencies against a fake server
 // with 10k applications and an application with 50k resources.
 func TestPerfUIEndToEnd(t *testing.T) {
-	if testing.Short() {
-		t.Skip("perf test")
+	if testing.Short() || raceEnabled {
+		t.Skip("perf test (skipped with -short and -race)")
 	}
 	start := time.Now()
 	h := startUI(t, fake.Config{Apps: 10000, ResourcesPerApp: 30, BigApp: "zz-big", BigAppResources: 50000,
