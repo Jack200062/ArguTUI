@@ -28,23 +28,12 @@ var AppListFields = []string{
 	"items.metadata.labels",
 	"items.metadata.creationTimestamp",
 	"items.metadata.deletionTimestamp",
-	"items.spec.project",
-	"items.spec.source.repoURL",
-	"items.spec.source.path",
-	"items.spec.source.chart",
-	"items.spec.source.targetRevision",
-	"items.spec.sources",
-	"items.spec.destination",
-	"items.spec.syncPolicy",
-	"items.status.sync.status",
-	"items.status.sync.revision",
-	"items.status.sync.revisions",
+	// Argo CD 2.14 silently drops most nested spec paths (e.g.
+	// items.spec.project), so the whole spec is requested.
+	"items.spec",
+	"items.status.sync",
 	"items.status.health",
-	"items.status.operationState.phase",
-	"items.status.operationState.message",
-	"items.status.operationState.startedAt",
-	"items.status.operationState.finishedAt",
-	"items.status.operationState.syncResult.revision",
+	"items.status.operationState",
 	"items.status.reconciledAt",
 	"items.status.conditions",
 	"items.status.summary",
@@ -275,7 +264,29 @@ func (c *Client) ListApplications(ctx context.Context, selector string) (*Applic
 	if err := c.do(ctx, http.MethodGet, "/api/v1/applications", q, nil, &out); err != nil {
 		return nil, err
 	}
+	if projectionLostData(out.Items) {
+		// The server ignored part of the projection: fall back to full objects.
+		q.Del("fields")
+		out = ApplicationList{}
+		if err := c.do(ctx, http.MethodGet, "/api/v1/applications", q, nil, &out); err != nil {
+			return nil, err
+		}
+		for i := range out.Items {
+			out.Items[i].Status.Resources, out.Items[i].Status.History = nil, nil
+		}
+	}
 	return &out, nil
+}
+
+// projectionLostData reports whether fields every application has (project,
+// sync status) are missing, which means the server dropped requested paths.
+func projectionLostData(items []Application) bool {
+	for i := range items {
+		if items[i].Spec.Project == "" || items[i].Status.Sync.Status == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // GetApplication returns the full application. refresh may be "", "normal" or "hard".

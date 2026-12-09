@@ -2,6 +2,7 @@ package argocd_test
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -188,5 +189,28 @@ func TestWatchTreeAndLogs(t *testing.T) {
 	err := c.PodLogs(ctx, "app-00001", "", argocd.LogOptions{PodName: "p", Namespace: "ns", Follow: false}, func(e argocd.LogEntry) { n++ })
 	if err != nil || n != 20 {
 		t.Errorf("logs: %v n=%d", err, n)
+	}
+}
+
+func TestListFallsBackWhenProjectionDropsFields(t *testing.T) {
+	fs := fake.New(fake.Config{Apps: 3})
+	defer fs.Close()
+	// A server that blanks spec.project when fields are requested, like Argo CD 2.14 did with nested paths.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/applications" && r.URL.Query().Get("fields") != "" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"metadata":{"resourceVersion":"1"},"items":[{"metadata":{"name":"a"},"status":{"sync":{"status":"Synced"}}}]}`))
+			return
+		}
+		fs.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	c, _ := argocd.New(argocd.Options{Server: srv.URL})
+	lst, err := c.ListApplications(context.Background(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lst.Items) != 3 || lst.Items[0].Spec.Project == "" || lst.Items[0].Status.Resources != nil {
+		t.Fatalf("fallback not used: %+v", lst.Items[0])
 	}
 }

@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org).
 
+## [2.1.2] - 2026-12-09
+
+### Fixed
+- Application list on Argo CD 2.14: the server silently ignored nested `fields` paths such as
+  `items.spec.project`, so project, repository and destination were empty until a watch update.
+  Whole `spec`/`status.*` sub-objects are requested now, and the client falls back to an
+  unprojected list if required fields are still missing. Found by the integration tests on kind.
+
 ## [2.1.1] - 2026-12-09
 
 ### Fixed
