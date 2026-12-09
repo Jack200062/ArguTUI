@@ -1,0 +1,7 @@
+# Number of ConfigMaps (cheap objects: a tree with thousands of nodes).
+configMaps: 100
+# Deployments with pause containers (each adds a ReplicaSet and pods to the tree).
+deployments: 2
+replicas: 1
+# A Service per deployment.
+services: true

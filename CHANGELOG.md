@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org).
 
+## [2.1.3] - 2026-12-09
+
+### Fixed
+- Arrow keys move between fields and buttons in dialogs (sync, delete, login, …).
+- Logo lines are aligned (figlet "small" font, fixed width).
+
+### Added
+- `hack/loadtest.sh` + Helm chart: hundreds of applications and an application with
+  thousands of resources on a real Argo CD (kind).
+
 ## [2.1.2] - 2026-12-09
 
 ### Fixed

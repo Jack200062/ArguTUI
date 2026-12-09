@@ -11,7 +11,38 @@ import (
 	"github.com/Jack200062/ArguTUI/v2/internal/model"
 )
 
+// arrowNav lets the arrow keys move between form fields and buttons. Left
+// and right stay with input fields so the cursor can still move in the text.
+func arrowNav(f *tview.Form) {
+	f.SetInputCapture(func(ev *tcell.EventKey) *tcell.EventKey {
+		item, button := f.GetFocusedItemIndex()
+		inText := false
+		if item >= 0 {
+			switch f.GetFormItem(item).(type) {
+			case *tview.InputField, *tview.TextArea:
+				inText = true
+			}
+		}
+		switch ev.Key() {
+		case tcell.KeyDown:
+			return tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)
+		case tcell.KeyUp:
+			return tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone)
+		case tcell.KeyRight:
+			if !inText || button >= 0 {
+				return tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)
+			}
+		case tcell.KeyLeft:
+			if !inText || button >= 0 {
+				return tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone)
+			}
+		}
+		return ev
+	})
+}
+
 func styleForm(f *tview.Form, title string) {
+	arrowNav(f)
 	f.SetBorder(true).SetTitle(" [::b]" + title + " ").SetTitleColor(colorTitle).SetBorderColor(colorFocus)
 	f.SetButtonBackgroundColor(colorBorder).SetButtonTextColor(tcell.ColorBlack)
 	f.SetButtonActivatedStyle(tcell.StyleDefault.Background(colorFocus).Foreground(tcell.ColorBlack))

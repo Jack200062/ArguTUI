@@ -1,0 +1,4 @@
+apiVersion: v2
+name: argutui-loadtest
+description: Generates many lightweight Kubernetes objects to load test ArguTUI and Argo CD.
+version: 0.1.0

@@ -1,0 +1,41 @@
+{{- range $i := until (int .Values.configMaps) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $.Release.Name }}-cm-{{ $i }}
+data:
+  index: "{{ $i }}"
+{{- end }}
+{{- range $i := until (int .Values.deployments) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-web-{{ $i }}
+spec:
+  replicas: {{ $.Values.replicas }}
+  selector:
+    matchLabels: {app: {{ $.Release.Name }}-web-{{ $i }}}
+  template:
+    metadata:
+      labels: {app: {{ $.Release.Name }}-web-{{ $i }}}
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: {cpu: 1m, memory: 4Mi}
+            limits: {memory: 16Mi}
+{{- if $.Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-web-{{ $i }}
+spec:
+  selector: {app: {{ $.Release.Name }}-web-{{ $i }}}
+  ports: [{port: 80}]
+{{- end }}
+{{- end }}

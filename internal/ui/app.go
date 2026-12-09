@@ -150,13 +150,13 @@ func (a *App) checkOps() {
 func (a *App) build() {
 	a.info = tview.NewTextView().SetDynamicColors(true).SetWrap(false)
 	a.menu = tview.NewTextView().SetDynamicColors(true).SetWrap(false)
-	a.logo = tview.NewTextView().SetDynamicColors(true).SetWrap(false).SetTextAlign(tview.AlignRight)
+	a.logo = tview.NewTextView().SetDynamicColors(true).SetWrap(false)
 	a.logo.SetText(logoText())
 	a.header = tview.NewFlex().
 		AddItem(a.info, 46, 0, false).
 		AddItem(a.menu, 0, 1, false)
 	if !a.cfg.UI.NoLogo {
-		a.header.AddItem(a.logo, 33, 0, false)
+		a.header.AddItem(a.logo, logoWidth+1, 0, false)
 	}
 	a.prompt = tview.NewInputField().SetFieldBackgroundColor(tcell.ColorDefault).SetFieldTextColor(colorHeader)
 	a.prompt.SetBorder(true).SetBorderColor(colorPromptBdr).SetBorderPadding(0, 0, 1, 1)
@@ -196,14 +196,17 @@ func (a *App) layout() {
 	a.root.AddItem(a.flash, 1, 0, false)
 }
 
+const logoWidth = 36
+
 func logoText() string {
-	// Compact logo that fits into 30 columns.
+	// figlet "small" font; all lines have the same width so they stay aligned.
 	lines := []string{
-		`   _                 _____ _ _ `,
-		`  /_\  _ _ __ _ _  _|_   _| | |`,
-		` / _ \| '_/ _' | || | | | | | |`,
-		`/_/ \_\_| \__, |\_,_| |_| |___|`,
-		`          |___/        argocd  `,
+		"   _                _____ _   _ ___ ",
+		"  /_\\  _ _ __ _ _  |_   _| | | |_ _|",
+		" / _ \\| '_/ _` | || || | | |_| || | ",
+		"/_/ \\_\\_| \\__, |\\_,_||_|  \\___/|___|",
+		"          |___/                     ",
+		"                         for Argo CD",
 	}
 	return "[" + hex(colorLogo) + "::b]" + strings.Join(lines, "\n")
 }
