@@ -39,8 +39,8 @@ func measure(t *testing.T, name string, limit time.Duration, fn func()) time.Dur
 }
 
 func TestPerfApplications(t *testing.T) {
-	if testing.Short() {
-		t.Skip("perf test")
+	if testing.Short() || raceEnabled {
+		t.Skip("perf test (skipped with -short and -race: the race detector slows code down several times)")
 	}
 	for _, n := range []int{1000, 5000, 10000} {
 		t.Run(fmt.Sprintf("apps=%d", n), func(t *testing.T) {
@@ -82,8 +82,8 @@ func TestPerfApplications(t *testing.T) {
 }
 
 func TestPerfResourceTree(t *testing.T) {
-	if testing.Short() {
-		t.Skip("perf test")
+	if testing.Short() || raceEnabled {
+		t.Skip("perf test (skipped with -short and -race: the race detector slows code down several times)")
 	}
 	for _, n := range []int{10000, 50000} {
 		t.Run(fmt.Sprintf("nodes=%d", n), func(t *testing.T) {
@@ -125,8 +125,8 @@ func TestPerfResourceTree(t *testing.T) {
 }
 
 func TestPerfVirtualTableDraw(t *testing.T) {
-	if testing.Short() {
-		t.Skip("perf test")
+	if testing.Short() || raceEnabled {
+		t.Skip("perf test (skipped with -short and -race: the race detector slows code down several times)")
 	}
 	// Measures tview drawing cost of a virtual table with 100k rows: only
 	// visible rows are materialised so a frame must stay well below 16ms.
