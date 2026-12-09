@@ -124,6 +124,7 @@ make perf        # performance tests (10k apps, 50k resources)
 make demo        # run against an in-memory fake Argo CD (2000 apps)
 go run ./cmd/fakeargocd -apps 5000 -big 50000   # fake API server for manual testing
 hack/kind-argocd.sh   # real Argo CD in kind + integration tests (go test -tags integration)
+APPS=300 BIG_CONFIGMAPS=5000 hack/loadtest.sh   # load test data on that cluster (hack/loadtest.sh delete)
 ```
 
 ## License

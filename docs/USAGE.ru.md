@@ -153,3 +153,26 @@ ui:
 - SSO: порт 8085 должен быть свободен; если браузер не открылся, URL показан в диалоге.
 - `x509` ошибки — укажите `insecureSkipVerify: true` для самоподписанных сертификатов.
 - Argo CD за префиксом пути (`--rootpath`) — укажите полный URL или `grpcWebRootPath`.
+
+## 11. Нагрузочное тестирование
+
+**На настоящем Argo CD** (kind, нужны docker, kind, kubectl):
+
+```bash
+hack/kind-argocd.sh                                   # кластер + Argo CD + guestbook
+APPS=300 BIG_CONFIGMAPS=5000 hack/loadtest.sh         # 300 приложений + приложение на ~5000 ресурсов
+argutui --config /tmp/argutui.yml
+hack/loadtest.sh delete                               # убрать нагрузку
+```
+
+`loadtest-big` содержит `BIG_CONFIGMAPS` ConfigMap'ов и `BIG_DEPLOYMENTS × BIG_REPLICAS` подов (pause-контейнеры),
+ApplicationSet `loadtest` создаёт `APPS` маленьких приложений `lt-svc-NNN` с метками `team` и `loadtest`.
+
+**Без кластера, 10 000+ приложений** — фейковый API-сервер с постоянными обновлениями:
+
+```bash
+go run ./cmd/fakeargocd -apps 10000 -resources 40 -big 50000 -churn 50ms &
+ARGOCD_SERVER=http://127.0.0.1:8088 argutui -c env
+```
+
+Приложение `big-app` содержит 50 000 узлов дерева. Автоматические замеры — `make perf`.

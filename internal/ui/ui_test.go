@@ -175,6 +175,7 @@ func TestUIBrowseFilterAndViews(t *testing.T) {
 
 	h.keys("?")
 	h.waitFor("CURRENT VIEW (APPLICATIONS)")
+	h.waitFor("for Argo CD")
 }
 
 func TestUIWatchUpdatesAndSort(t *testing.T) {
@@ -244,8 +245,8 @@ func TestUISyncCompletionNotification(t *testing.T) {
 	h.waitFor("app-00000")
 	h.keys("s")
 	h.waitFor("Sync app-00000?")
-	for i := 0; i < 4; i++ {
-		h.key(tcell.KeyTab)
+	for i := 0; i < 4; i++ { // arrow keys move between dialog fields
+		h.key(tcell.KeyDown)
 	}
 	h.key(tcell.KeyEnter)
 	h.waitFor("app-00000: operation succeeded")
